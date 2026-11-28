@@ -59,7 +59,7 @@ docker run -d --name parakeet-stt --restart unless-stopped \
   --read-only --tmpfs /tmp:size=64m --cap-drop ALL --security-opt no-new-privileges \
   -v /srv/stt/gguf:/model:ro -e STT_MODEL=/model/model.gguf \
   -p 192.0.2.10:10300:10300 \
-  ghcr.io/pburkhalter/parakeet-wyoming-stt:1.7.0
+  ghcr.io/pburkhalter/parakeet-wyoming-stt:1.7.1
 ```
 
 Replace `192.0.2.10` with your server's LAN address: Wyoming has no authentication (see
@@ -362,12 +362,12 @@ workflow), and carry an SBOM and SLSA provenance. Pin the digest from the releas
 
 ```sh
 cosign verify \
-  --certificate-identity https://github.com/pburkhalter/parakeet-wyoming-stt/.github/workflows/release.yml@refs/tags/v1.7.0 \
+  --certificate-identity https://github.com/pburkhalter/parakeet-wyoming-stt/.github/workflows/release.yml@refs/tags/v1.7.1 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   ghcr.io/pburkhalter/parakeet-wyoming-stt@sha256:<digest>
 ```
 
-Then use `ghcr.io/pburkhalter/parakeet-wyoming-stt:1.7.0@sha256:<digest>` in your compose file.
+Then use `ghcr.io/pburkhalter/parakeet-wyoming-stt:1.7.1@sha256:<digest>` in your compose file.
 
 ## Development
 

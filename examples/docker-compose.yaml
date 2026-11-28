@@ -4,7 +4,7 @@
 # by the digest from the release notes after verifying it (README "Verify the image").
 services:
   stt:
-    image: ghcr.io/pburkhalter/parakeet-wyoming-stt:1.7.0   # better: ...:1.7.0@sha256:<digest>
+    image: ghcr.io/pburkhalter/parakeet-wyoming-stt:1.7.1   # better: ...:1.7.1@sha256:<digest>
     container_name: parakeet-stt
     restart: unless-stopped
     init: true

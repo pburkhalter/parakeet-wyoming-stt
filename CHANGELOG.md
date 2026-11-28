@@ -3,6 +3,13 @@
 All notable changes. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/). Versions before 1.7.0 were never published.
 
+## [1.7.1] - 2026-11-28
+
+### Changed
+
+- onnxruntime 1.32.0 (was 1.31.1), the CPU runtime of Silero VAD v6.2 and Smart Turn v3.2 (end of turn and the
+  recording port's no-speech cap). No change in behaviour or configuration.
+
 ## [1.7.0] - 2026-11-28
 
 First public release, as a signed image on `ghcr.io/pburkhalter/parakeet-wyoming-stt`.
@@ -28,4 +35,5 @@ First public release, as a signed image on `ghcr.io/pburkhalter/parakeet-wyoming
 - CI: unit tests, an image build with the unit tests inside, gitleaks; releases built from a tag, pushed by digest
   with SBOM and SLSA provenance and signed keyless with cosign.
 
+[1.7.1]: https://github.com/pburkhalter/parakeet-wyoming-stt/releases/tag/v1.7.1
 [1.7.0]: https://github.com/pburkhalter/parakeet-wyoming-stt/releases/tag/v1.7.0
