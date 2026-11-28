@@ -1,0 +1,27 @@
+# Every Python package of the image, exact and with sha256 (pip --require-hashes --only-binary=:all: --no-deps).
+# Matches pip freeze in the image; the build stops if it differs, and `pip check` catches a missing dependency.
+# Wheels for CPython 3.12 / manylinux x86_64 or py3-none-any. Dependabot proposes updates; CI builds the image for
+# every proposal (with the unit tests inside).
+# soundfile (bundles libsndfile 1.2.2) decodes uploads of the HTTP endpoint: WAV, FLAC, Ogg, MP3.
+# onnxruntime (CPU) runs the end-of-turn models (Smart Turn v3.2, Silero VAD v6.2); flatbuffers, packaging
+# and protobuf are its requirements (its extras sympy and ml_dtypes are not needed).
+cffi==2.1.1 \
+    --hash=sha256:c1453022f490d2459a11819d83ad1d586e9ff65a12ac3e705ffebd46d3685dcf
+flatbuffers==25.12.19 \
+    --hash=sha256:7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4
+numpy==2.5.5 \
+    --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507
+onnxruntime==1.31.1 \
+    --hash=sha256:1f3dea47f2f0e5117c2404cea7d21fd253ae7836a3bf167a501cdfbb2600d536
+packaging==26.3 \
+    --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+protobuf==7.36.2 \
+    --hash=sha256:bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e
+pycparser==3.12 \
+    --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e
+soundfile==0.14.0 \
+    --hash=sha256:1e38bac1853412871318e82a1ba69a8be677619b56025bbfcccdb41b6cafe82d
+typing-extensions==4.16.0 \
+    --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8
+wyoming==1.11.0 \
+    --hash=sha256:ece5ef85603d81118bc2d50679ad1aede87bf24f6ac5ea710ad94577d20168dd

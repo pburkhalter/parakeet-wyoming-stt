@@ -1,0 +1,125 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/pburkhalter/parakeet-wyoming-stt
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: The tag names VERSION, and CHANGELOG.md has its section
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          test "v$version" = "$TAG" || { echo "tag $TAG does not match VERSION $version" >&2; exit 1; }
+          grep -qF "## [$version]" CHANGELOG.md || { echo "CHANGELOG.md has no section for $version" >&2; exit 1; }
+      - name: Unit tests
+        run: |
+          python -m pip install --quiet --require-hashes --only-binary=:all: --no-deps -r requirements.txt
+          python -m pip check
+          python -m unittest discover -s tests
+
+  image:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write   # the GitHub release
+      packages: write   # push to ghcr.io
+      id-token: write   # keyless signature (Sigstore, GitHub's OIDC identity of this workflow)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Version from the tag
+        id: v
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push (unit tests inside, SBOM and SLSA provenance attached)
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          no-cache: true
+          provenance: mode=max
+          sbom: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.v.outputs.version }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.version=${{ steps.v.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          annotations: |
+            index:org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            index:org.opencontainers.image.description=Swiss German speech recognition (Parakeet TDT on parakeet.cpp, Vulkan) for Home Assistant over Wyoming, with an OpenAI-compatible HTTP endpoint. Models not included.
+            index:org.opencontainers.image.licenses=MIT
+            index:org.opencontainers.image.version=${{ steps.v.outputs.version }}
+            index:org.opencontainers.image.revision=${{ github.sha }}
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3 (cosign v3.1.4)
+      - name: Sign the digest (keyless)
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      - name: Verify the signature as a user would
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yml@$GITHUB_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE@$DIGEST" > /dev/null
+          echo "signature ok: $IMAGE@$DIGEST"
+      - name: Anonymous pull works (the package must be public)
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          repo=${IMAGE#ghcr.io/}
+          token=$(curl -fsS "https://ghcr.io/token?scope=repository:$repo:pull" | python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])') || token=
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $token" \
+            -H "Accept: application/vnd.oci.image.index.v1+json" "https://ghcr.io/v2/$repo/manifests/$DIGEST")
+          if [ "$code" = 200 ]; then
+            echo "anonymous manifest fetch: ok"
+          else
+            echo "::warning::anonymous manifest fetch answered $code: make the package public (package settings, Change visibility)"
+          fi
+      - name: GitHub release with the digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.v.outputs.version }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          awk -v h="## [$VERSION]" 'index($0, h) == 1 {on = 1; next} /^## \[/ {on = 0} on && !/^\[[^]]*\]: /' CHANGELOG.md > notes.md
+          {
+            printf '\n## Image\n\n`%s:%s@%s`\n\n' "$IMAGE" "$VERSION" "$DIGEST"
+            printf 'Verify before use:\n\n```sh\ncosign verify \\\n'
+            printf '  --certificate-identity https://github.com/%s/.github/workflows/release.yml@refs/tags/%s \\\n' "$GITHUB_REPOSITORY" "$TAG"
+            printf '  --certificate-oidc-issuer https://token.actions.githubusercontent.com \\\n'
+            printf '  %s@%s\n```\n' "$IMAGE" "$DIGEST"
+          } >> notes.md
+          cat notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes-file notes.md --verify-tag

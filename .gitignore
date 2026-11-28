@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+# models and audio never belong in this repository (licences, privacy)
+*.gguf
+*.onnx
+*.wav
+*.flac
+*.ogg
+*.mp3
+recordings/
+results/

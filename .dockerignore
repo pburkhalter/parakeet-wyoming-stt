@@ -1,0 +1,16 @@
+# Only code, the lock file, the unit tests and the licence texts go into the image; docs, CI, the end-to-end
+# clients (they run outside) and the expected transcripts do not.
+.git
+.github
+.gitignore
+.dockerignore
+README.md
+CHANGELOG.md
+SECURITY.md
+examples/
+tests/e2e.py
+tests/expected.json
+tests/ha_client_check.py
+tests/turn_e2e.py
+**/__pycache__
+**/.DS_Store

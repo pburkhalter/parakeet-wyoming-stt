@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  # the hash-pinned Python packages of the image (requirements.txt); CI builds the image for every proposal
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+  # the base image digest in the Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
