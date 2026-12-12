@@ -9,7 +9,7 @@
 # sha256. Nothing is compiled here: the library is parakeet.cpp's own release build (GGML_NATIVE=OFF), so the image
 # builds on any x86-64 Docker host without a GPU. The models (the GGUF file, Smart Turn and Silero VAD) are NOT in
 # the image, they are mounted read-only.
-FROM python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
 
 LABEL org.opencontainers.image.title="parakeet-wyoming-stt" \
       org.opencontainers.image.description="Swiss German speech recognition (Parakeet TDT on parakeet.cpp, Vulkan) for Home Assistant over Wyoming, with an OpenAI-compatible HTTP endpoint. Models not included." \
